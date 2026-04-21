@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pencatat Ide & Projek</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .loader {
+            border: 3px solid #f3f3f3; border-top: 3px solid #3b82f6;
+            border-radius: 50%; width: 20px; height: 20px; animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="text-gray-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Navbar -->
+    <nav class="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-10">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <div class="bg-blue-600 text-white p-2 rounded-lg">
+                    <i class="fa-solid fa-lightbulb"></i>
+                </div>
+                <h1 class="text-xl font-bold text-gray-900">IdeaTracker</h1>
+            </div>
+            <button onclick="toggleSettingsModal()" class="flex items-center gap-2 bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-sm font-medium transition border border-gray-200 shadow-sm">
+                <i class="fa-solid fa-cloud"></i> <span class="hidden sm:inline">Database Apps Script</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- App Content Container & Tabs -->
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 w-full">
+        <!-- Connection Status (Global) -->
+        <div id="connectionAlert" class="mb-6 p-4 rounded-xl text-sm hidden border">
+            <!-- Content injected via JS -->
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="flex justify-start sm:justify-center overflow-x-auto border-b border-gray-200 mb-6 gap-2">
+            <button onclick="switchTab('list')" id="tab-list" class="whitespace-nowrap px-6 py-3 font-medium text-blue-600 border-b-2 border-blue-600">Daftar Ide Projek</button>
+            <button onclick="switchTab('add')" id="tab-add" class="whitespace-nowrap px-6 py-3 font-medium text-gray-500 hover:text-gray-700 border-b-2 border-transparent transition">Tambah Ide Baru</button>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pb-8 w-full">
+        
+        <!-- Section 1: List -->
+        <div id="section-list" class="w-full fade-in">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+                <h2 class="text-xl font-bold text-gray-900">Daftar Ide & Projek</h2>
+                
+                <!-- Filters -->
+                <div class="flex bg-gray-200 p-1 rounded-lg">
+                    <button onclick="setFilter('Semua')" id="filter-Semua" class="px-4 py-1.5 text-sm font-medium rounded-md bg-white shadow-sm transition">Semua</button>
+                    <button onclick="setFilter('Belum')" id="filter-Belum" class="px-4 py-1.5 text-sm font-medium rounded-md text-gray-600 hover:text-gray-800 transition">Belum</button>
+                    <button onclick="setFilter('Sudah')" id="filter-Sudah" class="px-4 py-1.5 text-sm font-medium rounded-md text-gray-600 hover:text-gray-800 transition">Sudah</button>
+                </div>
+            </div>
+
+            <!-- Loading State -->
+            <div id="loadingState" class="hidden flex-col items-center justify-center py-12 text-gray-500">
+                <div class="loader mb-3"></div>
+                <p>Memuat data...</p>
+            </div>
+
+            <!-- List Container -->
+            <div id="ideasList" class="space-y-4">
+                <!-- Cards injected here -->
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="hidden flex-col items-center justify-center py-16 text-gray-400 bg-white rounded-xl border border-dashed border-gray-300">
+                <i class="fa-solid fa-box-open text-4xl mb-3"></i>
+                <p class="text-gray-500 font-medium">Belum ada ide yang dicatat.</p>
+                <p class="text-sm mt-1">Ayo mulai tulis ide brilianmu di tab sebelah!</p>
+            </div>
+        </div>
+
+        <!-- Section 2: Form -->
+        <div id="section-add" class="hidden max-w-xl mx-auto w-full fade-in">
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                <h2 class="text-lg font-semibold mb-4 border-b pb-2">Tambah Ide Baru</h2>
+                <form id="ideaForm" onsubmit="handleFormSubmit(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Nama Ide / Projek *</label>
+                        <input type="text" id="title" required placeholder="Cth: Bikin Aplikasi Kasir" 
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Deskripsi</label>
+                        <textarea id="description" rows="3" placeholder="Detail tentang ide ini..."
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Link Projek / Referensi (Opsional)</label>
+                        <input type="url" id="projectLink" placeholder="https://contoh-link.com" 
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Status Awal</label>
+                        <select id="status" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                            <option value="Belum">🔴 Belum Dikerjakan</option>
+                            <option value="Sedang">🟡 Sedang Dikerjakan</option>
+                            <option value="Sudah">🟢 Sudah Selesai</option>
+                        </select>
+                    </div>
+                    <button type="submit" id="submitBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 rounded-lg transition flex justify-center items-center gap-2">
+                        <i class="fa-solid fa-plus"></i> Simpan Ide
+                    </button>
+                </form>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Edit Modal -->
+    <div id="editModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center backdrop-blur-sm transition-opacity">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl transform scale-100 fade-in m-4">
+            <div class="flex justify-between items-center mb-4 border-b pb-2">
+                <h3 class="text-lg font-bold text-gray-900">Edit Ide Projek</h3>
+                <button onclick="closeEditModal()" class="text-gray-400 hover:text-gray-600">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            
+            <form id="editForm" onsubmit="handleEditSubmit(event)" class="space-y-4">
+                <input type="hidden" id="edit-id">
+                <input type="hidden" id="edit-date">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Nama Ide / Projek *</label>
+                    <input type="text" id="edit-title" required 
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Deskripsi</label>
+                    <textarea id="edit-description" rows="3" 
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition"></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Link Projek / Referensi (Opsional)</label>
+                    <input type="url" id="edit-projectLink" placeholder="https://contoh-link.com" 
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
+                    <select id="edit-status" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                        <option value="Belum">🔴 Belum Dikerjakan</option>
+                        <option value="Sedang">🟡 Sedang Dikerjakan</option>
+                        <option value="Sudah">🟢 Sudah Selesai</option>
+                    </select>
+                </div>
+                <div class="flex justify-end gap-2 mt-6">
+                    <button type="button" onclick="closeEditModal()" class="px-4 py-2 text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg font-medium transition">Batal</button>
+                    <button type="submit" id="editSubmitBtn" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition flex items-center gap-2">
+                        Simpan Perubahan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center backdrop-blur-sm transition-opacity">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl transform scale-100 fade-in m-4">
+            <div class="flex justify-between items-center mb-4 border-b pb-2">
+                <h3 class="text-lg font-bold text-gray-900">Menu Setup Database</h3>
+                <button onclick="toggleSettingsModal()" class="text-gray-400 hover:text-gray-600">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            
+            <p class="text-sm text-gray-600 mb-4">
+                Secara default data disimpan di browser (Local Storage). Untuk menyimpan data secara online, masukkan URL <b>Google Apps Script Web App</b> Anda.
+            </p>
+
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-1">URL Google Apps Script</label>
+                <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/.../exec" 
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm">
+            </div>
+
+            <div class="flex justify-end gap-2 mt-6">
+                <button onclick="toggleSettingsModal()" class="px-4 py-2 text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg font-medium transition">Batal</button>
+                <button onclick="saveSettings()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition">Simpan URL</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State Management
+        let ideas = [];
+        let currentFilter = 'Semua';
+        let isOnlineMode = false;
+        
+        // Tab Navigation Logic
+        function switchTab(tab) {
+            const sectionAdd = document.getElementById('section-add');
+            const sectionList = document.getElementById('section-list');
+            const tabAdd = document.getElementById('tab-add');
+            const tabList = document.getElementById('tab-list');
+
+            if (tab === 'add') {
+                sectionAdd.classList.remove('hidden');
+                sectionList.classList.add('hidden');
+                tabAdd.className = 'whitespace-nowrap px-6 py-3 font-medium text-blue-600 border-b-2 border-blue-600';
+                tabList.className = 'whitespace-nowrap px-6 py-3 font-medium text-gray-500 hover:text-gray-700 border-b-2 border-transparent transition';
+            } else {
+                sectionAdd.classList.add('hidden');
+                sectionList.classList.remove('hidden');
+                tabList.className = 'whitespace-nowrap px-6 py-3 font-medium text-blue-600 border-b-2 border-blue-600';
+                tabAdd.className = 'whitespace-nowrap px-6 py-3 font-medium text-gray-500 hover:text-gray-700 border-b-2 border-transparent transition';
+            }
+        }
+
+        // Cek URL Google App Script di LocalStorage
+        function getGasUrl() {
+            return localStorage.getItem('gas_url') || '';
+        }
+
+        // Initialize App
+        async function init() {
+            document.getElementById('gasUrlInput').value = getGasUrl();
+            updateConnectionStatus();
+            await fetchIdeas();
+        }
+
+        // Tampilkan/Sembunyikan Modal Pengaturan
+        function toggleSettingsModal() {
+            const modal = document.getElementById('settingsModal');
+            modal.classList.toggle('hidden');
+        }
+
+        // Simpan URL GAS dari Pengaturan
+        function saveSettings() {
+            const url = document.getElementById('gasUrlInput').value.trim();
+            localStorage.setItem('gas_url', url);
+            toggleSettingsModal();
+            updateConnectionStatus();
+            fetchIdeas(); // Reload data
+        }
+
+        // Update UI Banner Status Koneksi
+        function updateConnectionStatus() {
+            const alertBox = document.getElementById('connectionAlert');
+            const url = getGasUrl();
+            
+            alertBox.classList.remove('hidden');
+            if (url) {
+                isOnlineMode = true;
+                alertBox.className = 'mb-6 p-4 rounded-xl text-sm border border-green-200 bg-green-50 text-green-800';
+                alertBox.innerHTML = '<i class="fa-solid fa-cloud-check mr-2"></i> Tersambung ke Google Sheets';
+            } else {
+                isOnlineMode = false;
+                alertBox.className = 'mb-6 p-4 rounded-xl text-sm border border-yellow-200 bg-yellow-50 text-yellow-800';
+                alertBox.innerHTML = '<i class="fa-solid fa-hard-drive mr-2"></i> Mode Lokal (Hanya di Browser)';
+            }
+        }
+
+        // Filter UI Logic
+        function setFilter(filter) {
+            currentFilter = filter;
+            // Update button styles
+            ['Semua', 'Belum', 'Sudah'].forEach(f => {
+                const btn = document.getElementById(`filter-${f}`);
+                if (f === filter) {
+                    btn.className = 'px-4 py-1.5 text-sm font-medium rounded-md bg-white shadow-sm transition';
+                } else {
+                    btn.className = 'px-4 py-1.5 text-sm font-medium rounded-md text-gray-600 hover:text-gray-800 transition';
+                }
+            });
+            renderIdeas();
+        }
+
+        // Submit Form Handler (Tambah Baru)
+        async function handleFormSubmit(e) {
+            e.preventDefault();
+            const btn = document.getElementById('submitBtn');
+            const originalContent = btn.innerHTML;
+            
+            const title = document.getElementById('title').value;
+            const description = document.getElementById('description').value;
+            const projectLink = document.getElementById('projectLink').value;
+            const status = document.getElementById('status').value;
+            
+            const newIdea = {
+                id: crypto.randomUUID(), // Buat ID unik
+                date: new Date().toISOString(),
+                title,
+                description,
+                projectLink,
+                status
+            };
+
+            // Tampilkan loading di tombol
+            btn.innerHTML = '<div class="loader mr-2 border-white border-t-transparent" style="width:16px;height:16px;"></div> Menyimpan...';
+            btn.disabled = true;
+
+            try {
+                if (isOnlineMode) {
+                    await saveToGoogleSheets('add', newIdea);
+                } else {
+                    // Local Storage Mode
+                    let localData = JSON.parse(localStorage.getItem('local_ideas') || '[]');
+                    localData.unshift(newIdea);
+                    localStorage.setItem('local_ideas', JSON.stringify(localData));
+                }
+
+                // Sukses
+                ideas.unshift(newIdea);
+                document.getElementById('ideaForm').reset();
+                renderIdeas();
+                switchTab('list'); // Pindah otomatis ke tab Daftar Ide setelah simpan
+                
+            } catch (error) {
+                alert('Gagal menyimpan data: ' + error.message);
+            } finally {
+                btn.innerHTML = originalContent;
+                btn.disabled = false;
+            }
+        }
+
+        // Logika Modal Edit
+        function openEditModal(id) {
+            const idea = ideas.find(i => i.id === id);
+            if (!idea) return;
+
+            document.getElementById('edit-id').value = idea.id;
+            document.getElementById('edit-date').value = idea.date; // Pertahankan tanggal asli
+            document.getElementById('edit-title').value = idea.title;
+            document.getElementById('edit-description').value = idea.description;
+            document.getElementById('edit-projectLink').value = idea.projectLink || '';
+            document.getElementById('edit-status').value = idea.status;
+
+            document.getElementById('editModal').classList.remove('hidden');
+            document.getElementById('editModal').classList.add('flex');
+        }
+
+        function closeEditModal() {
+            document.getElementById('editModal').classList.add('hidden');
+            document.getElementById('editModal').classList.remove('flex');
+        }
+
+        // Submit Form Handler (Edit)
+        async function handleEditSubmit(e) {
+            e.preventDefault();
+            const btn = document.getElementById('editSubmitBtn');
+            const originalContent = btn.innerHTML;
+
+            const id = document.getElementById('edit-id').value;
+            const updatedIdea = {
+                id: id,
+                date: document.getElementById('edit-date').value,
+                title: document.getElementById('edit-title').value,
+                description: document.getElementById('edit-description').value,
+                projectLink: document.getElementById('edit-projectLink').value,
+                status: document.getElementById('edit-status').value
+            };
+
+            btn.innerHTML = '<div class="loader mr-2 border-white border-t-transparent" style="width:16px;height:16px;"></div> Menyimpan...';
+            btn.disabled = true;
+
+            const ideaIndex = ideas.findIndex(i => i.id === id);
+            const backupIdea = { ...ideas[ideaIndex] }; // Backup jika gagal
+
+            try {
+                // Optimistic UI Update
+                ideas[ideaIndex] = updatedIdea;
+                renderIdeas();
+
+                if (isOnlineMode) {
+                    await saveToGoogleSheets('edit_full', updatedIdea);
+                } else {
+                    localStorage.setItem('local_ideas', JSON.stringify(ideas));
+                }
+                closeEditModal();
+            } catch (error) {
+                // Revert jika gagal
+                ideas[ideaIndex] = backupIdea;
+                renderIdeas();
+                alert('Gagal menyimpan perubahan: ' + error.message);
+            } finally {
+                btn.innerHTML = originalContent;
+                btn.disabled = false;
+            }
+        }
+
+        // Update Status Handler (Cepat via Dropdown di List)
+        async function updateIdeaStatus(id, newStatus) {
+            // Optimistic UI Update
+            const ideaIndex = ideas.findIndex(i => i.id === id);
+            if(ideaIndex === -1) return;
+            const oldStatus = ideas[ideaIndex].status;
+            ideas[ideaIndex].status = newStatus;
+            renderIdeas();
+
+            try {
+                if (isOnlineMode) {
+                    await saveToGoogleSheets('update', { id, status: newStatus });
+                } else {
+                    localStorage.setItem('local_ideas', JSON.stringify(ideas));
+                }
+            } catch (error) {
+                // Revert jika gagal
+                ideas[ideaIndex].status = oldStatus;
+                renderIdeas();
+                alert('Gagal memperbarui status!');
+            }
+        }
+
+        // Hapus Ide Handler
+        async function deleteIdea(id) {
+            if(!confirm('Apakah Anda yakin ingin menghapus ide ini?')) return;
+
+            const ideaIndex = ideas.findIndex(i => i.id === id);
+            if(ideaIndex === -1) return;
+
+            // Simpan backup untuk revert jika error
+            const backupIdea = ideas[ideaIndex];
+            ideas.splice(ideaIndex, 1);
+            renderIdeas();
+
+            try {
+                if (isOnlineMode) {
+                    await saveToGoogleSheets('delete', { id });
+                } else {
+                    localStorage.setItem('local_ideas', JSON.stringify(ideas));
+                }
+            } catch (error) {
+                ideas.splice(ideaIndex, 0, backupIdea);
+                renderIdeas();
+                alert('Gagal menghapus data!');
+            }
+        }
+
+        // API Call ke Google Apps Script (POST)
+        async function saveToGoogleSheets(action, payload) {
+            const url = getGasUrl();
+            const data = { action, ...payload };
+            
+            // Menggunakan text/plain untuk menghindari CORS Preflight options issue di GAS
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(data)
+            });
+            const result = await response.json();
+            if (!result.success) throw new Error("Gagal di sisi server");
+            return result;
+        }
+
+        // Ambil Data (GET)
+        async function fetchIdeas() {
+            document.getElementById('loadingState').classList.remove('hidden');
+            document.getElementById('ideasList').innerHTML = '';
+            document.getElementById('emptyState').classList.add('hidden');
+
+            try {
+                if (isOnlineMode) {
+                    const response = await fetch(getGasUrl());
+                    ideas = await response.json();
+                    // Urutkan dari yang terbaru
+                    ideas.sort((a, b) => new Date(b.date) - new Date(a.date));
+                } else {
+                    ideas = JSON.parse(localStorage.getItem('local_ideas') || '[]');
+                }
+            } catch (error) {
+                console.error("Fetch Error:", error);
+                alert("Gagal mengambil data dari Google Sheets. Memuat data lokal.");
+                isOnlineMode = false;
+                updateConnectionStatus();
+                ideas = JSON.parse(localStorage.getItem('local_ideas') || '[]');
+            }
+
+            document.getElementById('loadingState').classList.add('hidden');
+            renderIdeas();
+        }
+
+        // Render HTML List
+        function renderIdeas() {
+            const listContainer = document.getElementById('ideasList');
+            const emptyState = document.getElementById('emptyState');
+            listContainer.innerHTML = '';
+
+            let filteredIdeas = ideas;
+            if (currentFilter === 'Belum') {
+                filteredIdeas = ideas.filter(i => i.status === 'Belum');
+            } else if (currentFilter === 'Sudah') {
+                filteredIdeas = ideas.filter(i => i.status === 'Sudah');
+            }
+
+            if (filteredIdeas.length === 0) {
+                emptyState.classList.remove('hidden');
+                emptyState.classList.add('flex');
+            } else {
+                emptyState.classList.add('hidden');
+                emptyState.classList.remove('flex');
+
+                filteredIdeas.forEach(idea => {
+                    // Warna badge status
+                    let statusColor = "bg-gray-100 text-gray-800";
+                    let statusIcon = "fa-circle-dot";
+                    if (idea.status === 'Belum') {
+                        statusColor = "bg-red-100 text-red-700";
+                        statusIcon = "fa-circle-xmark";
+                    } else if (idea.status === 'Sedang') {
+                        statusColor = "bg-yellow-100 text-yellow-700";
+                        statusIcon = "fa-clock";
+                    } else if (idea.status === 'Sudah') {
+                        statusColor = "bg-green-100 text-green-700";
+                        statusIcon = "fa-circle-check";
+                    }
+
+                    // Format Tanggal
+                    const dateObj = new Date(idea.date);
+                    const dateStr = dateObj.toLocaleDateString('id-ID', { day:'numeric', month:'short', year:'numeric' });
+
+                    // Render Tombol Link jika ada
+                    const linkHtml = idea.projectLink ? `<a href="${idea.projectLink}" target="_blank" class="inline-flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800 bg-blue-50 px-2 py-1 rounded-md border border-blue-100 w-max mt-2 font-medium transition"><i class="fa-solid fa-link text-[10px]"></i> Lihat Projek</a>` : '';
+
+                    // Logika warna background kartu (Biru untuk Sudah, Putih untuk Belum/Sedang)
+                    const cardBg = idea.status === 'Sudah' ? 'bg-blue-50 border-blue-200' : 'bg-white border-gray-100';
+
+                    const card = document.createElement('div');
+                    card.className = `${cardBg} p-5 rounded-xl shadow-sm border fade-in flex flex-col sm:flex-row justify-between items-start gap-4 transition-colors duration-300`;
+                    card.innerHTML = `
+                        <div class="flex-grow w-full flex flex-col">
+                            <div class="flex items-center gap-2 mb-1">
+                                <h3 class="text-lg font-bold text-gray-900 break-words">${idea.title}</h3>
+                                <span class="text-xs ${statusColor} px-2 py-0.5 rounded-full font-medium flex items-center gap-1 shrink-0">
+                                    <i class="fa-solid ${statusIcon} text-[10px]"></i> ${idea.status}
+                                </span>
+                            </div>
+                            <p class="text-gray-600 text-sm mb-1 break-words">${idea.description || '<em class="text-gray-400">Tanpa deskripsi</em>'}</p>
+                            ${linkHtml}
+                            <span class="text-xs text-gray-400 mt-3"><i class="fa-regular fa-calendar mr-1"></i> Ditambahkan: ${dateStr}</span>
+                        </div>
+                        
+                        <div class="flex sm:flex-col items-center sm:items-end gap-2 w-full sm:w-auto mt-2 sm:mt-0">
+                            <!-- Dropdown Status Cepat -->
+                            <select onchange="updateIdeaStatus('${idea.id}', this.value)" 
+                                class="text-sm bg-gray-50 border border-gray-200 text-gray-700 rounded-md px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer w-full sm:w-auto">
+                                <option value="Belum" ${idea.status === 'Belum' ? 'selected' : ''}>Jadikan Belum</option>
+                                <option value="Sedang" ${idea.status === 'Sedang' ? 'selected' : ''}>Jadikan Sedang</option>
+                                <option value="Sudah" ${idea.status === 'Sudah' ? 'selected' : ''}>Jadikan Sudah</option>
+                            </select>
+                            
+                            <div class="flex gap-2 w-full sm:w-auto justify-end">
+                                <!-- Tombol Edit -->
+                                <button onclick="openEditModal('${idea.id}')" class="text-blue-600 hover:text-blue-800 bg-blue-100 hover:bg-blue-200 p-2 rounded-md transition" title="Edit Ide">
+                                    <i class="fa-solid fa-pen"></i>
+                                </button>
+                                <!-- Tombol Hapus -->
+                                <button onclick="deleteIdea('${idea.id}')" class="text-red-500 hover:text-red-700 bg-red-50 hover:bg-red-100 p-2 rounded-md transition" title="Hapus Ide">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                    listContainer.appendChild(card);
+                });
+            }
+        }
+
+        // Jalankan saat pertama dimuat
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
